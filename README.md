@@ -128,14 +128,9 @@ Transportation LP allocates block flow `x_i,k,j` to demand blocks `j`, minimizes
 - MODI is retained to compare established VAM/NWC initialization routes, not because MODI is necessary for this convex separable case.
 - MODI certifies only discretized transportation LP. It does not certify continuous quadratic ED optimum.
 - Finite reduced-cost tolerance and near-degeneracy can produce tiny differences in recovered exact quadratic costs even when both routes target same discretized optimum.
-- Round 3 rerun found practical cost equivalence, not exact numerical identity.
+- Final computational rerun found practical cost equivalence, not exact numerical identity.
 
-Evidence:
-
-- `/Users/workk/Documents/[FMK]/Research Things/[Accepted]/MODI (IJOCTA)/Round 3/computational_rerun/full110_v14/ed_assemble_transport.m:1-9`
-- `/Users/workk/Documents/[FMK]/Research Things/[Accepted]/MODI (IJOCTA)/Round 3/computational_rerun/full110_v14/ed_modi_optimize.m:95-107`
-- `/Users/workk/Documents/[FMK]/Research Things/[Accepted]/MODI (IJOCTA)/Round 3/LaTeX_source/manuscript_ijocta.tex:306-308`
-- `/Users/workk/Documents/[FMK]/Research Things/[Accepted]/MODI (IJOCTA)/Round 3/ROUND3_COMPUTATIONAL_AUDIT.md:5-19,61-63`
+See `matlab/ed_assemble_transport.m` and `matlab/ed_modi_optimize.m`. The accepted manuscript states the same equivalence.
 
 ## Expected input columns
 
@@ -172,10 +167,7 @@ Other inputs:
 
 Evidence:
 
-- `/Users/workk/Documents/[FMK]/Research Things/[Accepted]/MODI (IJOCTA)/Round 3/computational_rerun/full110_v14/ed_system_data.m:1-10`
-- `/Users/workk/Documents/[FMK]/Research Things/[Accepted]/MODI (IJOCTA)/Round 3/computational_rerun/full110_v14/ed_system_data_110unit.m:23-41`
-- `/Users/workk/Documents/[FMK]/Research Things/[Accepted]/MODI (IJOCTA)/Round 3/computational_rerun/full110_v14/run_full110_table31_r2.m:10-20`
-- `/Users/workk/Documents/[FMK]/Research Things/[Accepted]/MODI (IJOCTA)/Round 3/data/unit_data_110_r2.csv`
+Dataset loaders and the 110-unit CSV are not distributed; supply your own matrices in the column order above.
 
 ## Benchmark scenarios
 
@@ -260,8 +252,7 @@ Primary and supporting battery:
 
 Evidence:
 
-- `/Users/workk/Documents/[FMK]/Research Things/[Accepted]/MODI (IJOCTA)/Round 3/LaTeX_source/manuscript_ijocta.tex:906-919`
-- `/Users/workk/Documents/[FMK]/Research Things/[Accepted]/MODI (IJOCTA)/Round 3/computational_rerun/full110_v14/ed_export_analysis.m:15-103`
+- `matlab/ed_export_analysis.m`; margins match the accepted manuscript.
 
 ## Analysis output table/file names
 
@@ -296,7 +287,7 @@ Pairwise_Detail
 Summary_Metric
 ```
 
-Round 3 audit outputs:
+Original overall analysis outputs (generated locally, not distributed):
 
 ```text
 round3_main42.mat
@@ -344,7 +335,4 @@ HyperparamBudget_Sensitivity
 
 Evidence:
 
-- `/Users/workk/Documents/[FMK]/Research Things/[Accepted]/MODI (IJOCTA)/Round 3/computational_rerun/full110_v14/ed_export_analysis.m`
-- `/Users/workk/Documents/[FMK]/Research Things/[Accepted]/MODI (IJOCTA)/Round 3/computational_rerun/full110_v14/export_round3_trials.m`
-- `/Users/workk/Documents/[FMK]/Research Things/[Accepted]/MODI (IJOCTA)/Round 3/computational_rerun/full110_v14/run_full110_table31_r2.m`
-- `/Users/workk/Documents/[FMK]/Research Things/[Accepted]/MODI (IJOCTA)/Round 3/README_ROUND3.md`
+- `matlab/ed_export_analysis.m` (table and file naming)
