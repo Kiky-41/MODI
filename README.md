@@ -18,29 +18,47 @@ This study evaluates two transportation-based economic-dispatch solvers, VAM-MOD
 
 Dispatch is sequential by hour: each hour is solved, the schedule is frozen, and the frozen result sets the next hour's effective ramp bounds. Each generator's feasible incremental range is split into uniform blocks; block secant slopes form the transportation cost matrix. VAM or NWC builds the initial basic feasible solution and MODI resolves it. Metaheuristics use the same feasibility repair, the same load profile within a paired run, and reproducible RNG streams (population 40, 150 iterations).
 
-### Notation
+### Objective and constraints
 
-For generator `i` and hour `t`:
+$$F_i(P_i)=a_i+b_iP_i+c_iP_i^2,\qquad \frac{dF_i}{dP_i}=b_i+2c_iP_i$$
 
-```text
-F_i(P_i) = a_i + b_i P_i + c_i P_i²
-dF_i/dP_i = b_i + 2 c_i P_i
-min Σ_i F_i(P_i(t))   s.t.  Σ_i P_i(t) = P_d(t)
-Pmin_i,eff(t) ≤ P_i(t) ≤ Pmax_i,eff(t)
-Pmin_i,eff(t) = max(Pmin_i, P_i(t−1) − RD_i)
-Pmax_i,eff(t) = min(Pmax_i, P_i(t−1) + RU_i)
-P_i(0) = (Pmin_i + Pmax_i) / 2
-```
+$$\min_{\{P_i(t)\}}\sum_{t=1}^{T}\sum_{i=1}^{N_G}F_i\left(P_i(t)\right)$$
 
-Block width `w_i,k`, secant slope `s_i,k = [F_i(end) − F_i(start)] / w_i,k`, flow `x_i,k,j`, and:
+$$\sum_{i=1}^{N_G}P_i(t)=P_d(t),\qquad P_i^{\min,\mathrm{eff}}(t)\le P_i(t)\le P_i^{\max,\mathrm{eff}}(t)$$
 
-```text
-min Σ_i,k Σ_j s_i,k x_i,k,j   s.t.  Σ_j x_i,k,j = w_i,k
-Σ_i,k x_i,k,j = d_j
-P_i(t) = Pmin_i,eff(t) + Σ_k,j x_i,k,j
-```
+Ramp-coupled effective bounds, with the initial dispatch assumed mid-range:
 
-A dummy demand column absorbs unused incremental capacity.
+$$P_i^{\min,\mathrm{eff}}(t)=\max\left(P_i^{\min},P_i(t-1)-RD_i\right),\qquad P_i^{\max,\mathrm{eff}}(t)=\min\left(P_i^{\max},P_i(t-1)+RU_i\right)$$
+
+$$P_i(0)=\tfrac{1}{2}\left(P_i^{\min}+P_i^{\max}\right)$$
+
+| Symbol | Meaning |
+|---|---|
+| $N_G$ | number of generators |
+| $T$ | number of hours ($T=24$) |
+| $P_i(t)$ | output of unit $i$ at hour $t$ (MW) |
+| $P_d(t)$ | system demand at hour $t$ (MW) |
+| $a_i,b_i,c_i$ | quadratic cost coefficients |
+| $P_i^{\min},P_i^{\max}$ | static unit limits (MW) |
+| $RU_i,RD_i$ | ramp-up and ramp-down limits (MW/h) |
+
+### Transportation reformulation
+
+Each effective interval is split into $K_i$ uniform blocks of width $w_{i,k}$, with secant slope $s_{i,k}$ and flow $x_{i,k,j}$ from block $(i,k)$ to demand column $j$:
+
+$$s_{i,k}=\frac{F_i\left(P_{i,k}^{\mathrm{end}}\right)-F_i\left(P_{i,k}^{\mathrm{start}}\right)}{w_{i,k}},\qquad x_{i,k,j}\ge 0$$
+
+$$\min_{x}\sum_{i=1}^{N_G}\sum_{k=1}^{K_i}\sum_{j=1}^{N_d}s_{i,k}x_{i,k,j}$$
+
+$$\sum_{j=1}^{N_d}x_{i,k,j}=w_{i,k},\qquad \sum_{i,k}x_{i,k,j}=d_j$$
+
+A dummy demand column absorbs unused incremental capacity, and the dispatch is recovered as
+
+$$P_i(t)=P_i^{\min,\mathrm{eff}}(t)+\sum_{k=1}^{K_i}\sum_{j=1}^{N_d}x_{i,k,j}$$
+
+Individual-block chord error, reported separately from the true-cost gap:
+
+$$\Delta_{i,k}^{\mathrm{chord}}=\frac{c_iw_{i,k}^2}{4}$$
 
 ### Tie handling and merit-order limitation
 
