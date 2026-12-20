@@ -58,6 +58,60 @@ $$P_i(t)=P_i^{\min,\mathrm{eff}}(t)+\sum_{k=1}^{K_i}\sum_{j=1}^{N_d}x_{i,k,j}$$
 
 Chords overestimate the convex quadratic, so the LP optimum is an upper bound in cost on the true quadratic. Three distinct error quantities are reported: the largest individual chord error $c_iw_{i,k}^2/4$, the aggregate surrogate-minus-true cost at the transportation dispatch, and the actual gap between that dispatch's true cost and the continuous-QP optimum.
 
+### Initial basis: NWC and VAM
+
+Both rules build a basic feasible solution with exactly $R+J-1$ basic cells; a basis-augmentation safeguard tops up zero-valued basic cells if a rule exhausts a row and a column at once. North-West Corner ignores cost and allocates greedily from the top-left corner:
+
+$$x_{r,j}=\min\left(\sigma_r,\delta_j\right),\qquad \sigma_r\leftarrow\sigma_r-x_{r,j},\quad \delta_j\leftarrow\delta_j-x_{r,j}$$
+
+VAM instead scores each surviving row and column by the penalty of passing over its cheapest cell,
+
+$$\pi_r=\begin{cases}c_r^{(2)}-c_r^{(1)}, & |\mathcal{J}|\ge2,\\ c_r^{(1)}, & |\mathcal{J}|=1,\end{cases}$$
+
+with the column penalty $\pi_j$ defined symmetrically, and then allocates at the row or column carrying the largest penalty:
+
+$$(r^\star,j^\star)=\begin{cases}(r^\dagger,j^\dagger), & \pi_{r^\dagger}\ge\pi_{j^\ddagger},\\ (r^\ddagger,j^\ddagger), & \text{otherwise,}\end{cases}$$
+
+where $r^\dagger=\arg\max_r\pi_r$ and $j^\ddagger=\arg\max_j\pi_j$, ties settled by lowest index. The allocation amount then follows the NWC rule.
+
+Worked generic instance, $R=J=3$ (not the ED case). Cost matrix in IDR/MWh, supplies and demands in MW:
+
+| | $j=1$ | $j=2$ | $j=3$ | $\sigma_r$ |
+|---|---:|---:|---:|---:|
+| $r=1$ | 10 | 2 | 8 | 30 |
+| $r=2$ | 7 | 5 | 3 | 40 |
+| $r=3$ | 6 | 9 | 4 | 50 |
+| $\delta_j$ | 20 | 60 | 40 | 120 |
+
+North-West Corner trace:
+
+| Step | Cell | $x_{r,j}$ | $\sigma_r$ left | $\delta_j$ left | Next |
+|---:|---|---:|---:|---:|---|
+| 1 | (1,1) | 20 | 10 | 0 | $\delta_1=0\Rightarrow j\to2$ |
+| 2 | (1,2) | 10 | 0 | 50 | $\sigma_1=0\Rightarrow r\to2$ |
+| 3 | (2,2) | 40 | 0 | 10 | $\sigma_2=0\Rightarrow r\to3$ |
+| 4 | (3,2) | 10 | 40 | 0 | $\delta_2=0\Rightarrow j\to3$ |
+| 5 | (3,3) | 40 | 0 | 0 | done |
+
+VAM trace ($r^\dagger$ and $j^\ddagger$ are the argmax penalties, "picks" is the branch of the selection rule):
+
+| Step | Row penalty | Column penalty | Picks | Cell | $x$ |
+|---:|---|---|---|---|---:|
+| 1 | (1, 6) | (2, 3) | row | (1,2) | 30 |
+| 2 | (2, 2) | (2, 4) | column | (2,2) | 30 |
+| 3 | (2, 4) | (1, 1) | row | (2,3) | 10 |
+| 4 | (3, 2) | (1, 6) | column | (3,1) | 20 |
+| 5 | — | — | only (3,3) left | (3,3) | 30 |
+
+Outcome after MODI:
+
+| Start | Initial cost | MODI pivots | Final cost | Basic cells at optimum |
+|---|---:|---:|---:|---|
+| NWC | 670 | 2 | 480 | (1,2), (2,2), (2,3), (3,1), (3,3) |
+| VAM | 480 | 0 | 480 | same |
+
+LP optimum confirmed independently: cost 480 with optimal potentials $u=(0,3,4)$ and $v=(2,2,0)$. The example shows why the two routes can be cost-equivalent yet differ in pivots: NWC starts 190 units of cost away and needs two pivots, while VAM starts optimal and needs none.
+
 ### MODI optimization
 
 For a basis, potentials $u_{i,k}$ and $v_j$ satisfy $u_{i,k}+v_j=s_{i,k}$ on basic cells, obtained by breadth-first traversal of the basis spanning tree. Reduced costs are
