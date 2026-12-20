@@ -294,9 +294,8 @@ Across the 21 pairs, four procedures (Tukey HSD, Nemenyi, Holm-corrected paired 
 | VAM vs NWC | IDR/day | 2,924,623.60 | $3.810\times10^{8}$ | < $10^{-60}$ | yes |
 | ACO vs VAM | IDR/day | $1.678\times10^{11}$ | $1.909\times10^{11}$ | $2.35\times10^{-13}$ | yes |
 | ABC vs ACO | IDR/day | $3.565\times10^{11}$ | $1.922\times10^{11}$ | 1.00 | no |
-| VAM vs NWC | runtime (s) | 1.3406 | 0.1388 | 1.00 | no |
 
-Cost-equivalence margins as percentages of the grand mean $38.586\times10^{12}$ IDR/day, which is why they differ from the $0.00000768\%$ figure above that is taken relative to the VAM-MODI cost: VAM–NWC `0.0000052%` with 95% CI `[−0.0000019, 0.0000122]` remains equivalent down to 0.001%; VAM–ACO `−0.4385%` is equivalent only at 0.5%; ABC–PSO `−0.1812%` equivalent only at 0.5%; GWO–BA `0.0437%` equivalent at 0.5% and 0.1% but not below.
+Runtime is not equivalent under the same margin. The margins below are percentages of the grand mean $38.586\times10^{12}$ IDR/day, which is why they differ from the $0.00000768\%$ figure above taken relative to the VAM-MODI cost: VAM–NWC `0.0000052%` with 95% CI `[−0.0000019, 0.0000122]` remains equivalent down to 0.001%; VAM–ACO `−0.4385%` is equivalent only at 0.5%; ABC–PSO `−0.1812%` equivalent only at 0.5%; GWO–BA `0.0437%` equivalent at 0.5% and 0.1% but not below.
 
 ### Convergence checkpoints, hour 1
 
