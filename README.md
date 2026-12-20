@@ -1,338 +1,227 @@
-# MODI Economic Dispatch
+# MODI
 
-MATLAB/Octave implementation accompanying:
+**A Discretized Transportation-Based Methods Reformulation for Solving Quadratic Economic Dispatch Using Incremental Block Decomposition and MODI Optimization**
 
-> **A Discretized Transportation-Based Methods Reformulation for Solving Quadratic Economic Dispatch Using Incremental Block Decomposition and MODI Optimization**  
-> Jangkung Raharjo; Rifki Rahman Nur Ikhsan; Ardiansyah Ramadhan  
-> *IJOCTA, accepted*
+Jangkung Raharjo · Rifki Rahman Nur Ikhsan · Ardiansyah Ramadhan
 
-Publication metadata remains intentionally limited to accepted status. No publication date, volume, issue, or DOI has been assigned here.
+*An International Journal of Optimization and Control: Theories & Applications (IJOCTA), accepted, 2026*
+
+No DOI assigned yet.
+
+VAM-MODI and NWC-MODI as transportation-based economic-dispatch solvers, benchmarked against PSO, ABC, GWO, ACO, BA and continuous QP references on 42-unit and 110-unit systems.
 
 ## Abstract
 
-This study evaluates two transportation-based economic-dispatch solvers, VAM-MODI and NWC-MODI, against five metaheuristics on a 42-unit, 24-hour Java–Madura–Bali system. Dispatch is sequential by hour; a joint ramp-coupled QP is an additional comparator. Because MODI is exact only for the discretized transportation LP, convex QP supplies the continuous reference. Thirty paired runs give an overall Friedman difference (χ²(6) = 171.9, p < 0.001); VAM-MODI and NWC-MODI are equivalent in cost at a 0.001% margin and approximately 0.0005% above the sequential QP, while metaheuristic gaps are 0.44%–2.80%. With deterministic lexicographic tie-breaking, VAM-MODI is faster here. A separate 110-unit dataset with a 109-active-unit fixed-schedule case explicitly codes Unit 51 off throughout; both transportation solvers are 0.0031% above its QP. An all-available 15,000-MW sensitivity additionally reconstructs all 110 source units. Solver agreement and small residuals are numerical validation, not a formal optimality certificate. Direct QP is substantially faster, and observed sequential/joint agreement is specific to these scenarios.
+This study evaluates two transportation-based economic-dispatch solvers, VAM-MODI and NWC-MODI, against five metaheuristics on a 42-unit, 24-hour Java–Madura–Bali system. Dispatch is sequential by hour; a joint ramp-coupled QP is an additional comparator. Because MODI is exact only for the discretized transportation LP, convex QP supplies the continuous reference. Thirty paired runs give an overall Friedman difference (χ²(6) = 171.9, p < 0.001); VAM-MODI and NWC-MODI are equivalent in cost at a 0.001% margin and approximately 0.0005% above the sequential QP, while metaheuristic gaps are 0.44%–2.80%. With deterministic lexicographic tie-breaking, VAM-MODI is faster here. A separate 110-unit dataset with a 109-active-unit fixed-schedule case explicitly codes Unit 51 off throughout; both transportation solvers are 0.0031% above its QP. An all-available 15,000-MW sensitivity additionally reconstructs all 110 source units. Solver agreement and small residuals are numerical validation, not a formal optimality certificate. Direct QP is substantially faster, and the observed sequential/joint agreement is specific to these scenarios.
 
-## Repository scope
+## Proposed method
 
-Code-only release. Repository includes generic solvers, statistical routines, export helpers, and invented synthetic example. It deliberately excludes:
+Dispatch is sequential by hour: each hour is solved, the schedule is frozen, and the frozen result sets the next hour's effective ramp bounds. Each generator's feasible incremental range is split into uniform blocks; block secant slopes form the transportation cost matrix. VAM or NWC builds the initial basic feasible solution and MODI resolves it. Metaheuristics use the same feasibility repair, the same load profile within a paired run, and reproducible RNG streams (population 40, 150 iterations).
 
-- `ed_system_data*.m` and source-system inputs;
-- real dispatch/load datasets;
-- generated MAT/XLSX/CSV results;
-- manuscripts, reviews, letters, figures, and archives.
+### Notation
 
-Study numbers below document paper analyses. They are not bundled result files and cannot be regenerated without separately authorized source data.
+For generator `i` and hour `t`:
 
-## Quick start
-
-MATLAB or GNU Octave:
-
-```matlab
-cd matlab
-self_check
+```text
+F_i(P_i) = a_i + b_i P_i + c_i P_i²
+dF_i/dP_i = b_i + 2 c_i P_i
+min Σ_i F_i(P_i(t))   s.t.  Σ_i P_i(t) = P_d(t)
+Pmin_i,eff(t) ≤ P_i(t) ≤ Pmax_i,eff(t)
+Pmin_i,eff(t) = max(Pmin_i, P_i(t−1) − RD_i)
+Pmax_i,eff(t) = min(Pmax_i, P_i(t−1) + RU_i)
+P_i(0) = (Pmin_i + Pmax_i) / 2
 ```
 
-Or inspect synthetic run:
+Block width `w_i,k`, secant slope `s_i,k = [F_i(end) − F_i(start)] / w_i,k`, flow `x_i,k,j`, and:
 
-```matlab
-results = run_synthetic_example();
-results.VAM_MODI.P_result
+```text
+min Σ_i,k Σ_j s_i,k x_i,k,j   s.t.  Σ_j x_i,k,j = w_i,k
+Σ_i,k x_i,k,j = d_j
+P_i(t) = Pmin_i,eff(t) + Σ_k,j x_i,k,j
 ```
 
-Synthetic values are invented solely to exercise code. No Python environment or extra package is required.
+A dummy demand column absorbs unused incremental capacity.
 
-## Input contract
+### Tie handling and merit-order limitation
 
-Each solver accepts:
+- No demand-column objective perturbation is applied.
+- An additive per-column term is constant over the feasible set and cannot change the optimizer or resolve ties.
+- Tied entering and leaving cells use deterministic row-major lexicographic order: smallest row index, then smallest column index.
+- Tied `(row,column)` candidates are sorted explicitly because MATLAB linear indexing is column-major.
+- NWC and VAM differ only in initial BFS construction; both then use the shared MODI optimizer.
+- Real demand-column cost is row-independent, `c_{r,j} = s_{i,k}`, so the LP is row-separable. The same discretized optimum is obtainable by filling incremental blocks in nondecreasing `s_{i,k}` merit order, with at most one partially used marginal block.
+- Demand columns partition a scalar demand and do not change dispatch.
+- MODI certifies only the discretized transportation LP, not the continuous quadratic optimum.
+- Finite reduced-cost tolerance and near-degeneracy can produce tiny differences in recovered exact costs even when both routes target the same discretized optimum.
+- The final rerun found practical cost equivalence, not exact numerical identity.
+
+### Implementation note
+
+Written for MATLAB R2026b and GNU Octave compatible code paths; no toolbox is required, since statistical distributions and tests are implemented in `ed_dist_*` and `ed_stat_*`. `cd matlab; self_check` runs an invented three-unit synthetic case and asserts power balance, box limits, and VAM/NWC cost agreement.
+
+### Reported result
+
+VAM-MODI is equivalent to NWC-MODI in cost at a 0.001% margin yet `14.7949 s` against `68.3054 s` per 24-hour day on the 42-unit case, and `1.5330 s` against `2.5110 s` on the fixed-schedule 109-active-unit case.
+
+## Contents
+
+```text
+matlab/
+  ed_run_horizon.m              shared hour-by-hour driver
+  ed_build_blocks.m             incremental block construction
+  ed_build_transport_vam.m      VAM transportation matrix
+  ed_build_transport_nwc.m      NWC transportation matrix
+  ed_vam_initial_bfs.m          VAM initial basis
+  ed_nwc_initial_bfs.m          NWC initial basis
+  ed_modi_*.m                   MODI optimizer and adjacency internals
+  ed_method_*.m                 VAM/NWC-MODI, PSO, ABC, GWO, ACO, BA wrappers
+  ed_stat_*.m                   Friedman, Nemenyi, Tukey, t, Wilcoxon, TOST, Holm, FDR
+  ed_dist_*.m                   Normal, t, chi-square, F, studentized-range functions
+  ed_export_analysis.m          table and workbook export
+  ed_example_system.m           invented three-unit example
+  run_synthetic_example.m       example driver
+  self_check.m                  assert-based smoke test
+```
+
+## Data
+
+Input data **not included**. Source-system matrices, the 110-unit CSV, and load/fixed-schedule inputs are not redistributed; supply your own.
+
+| Input | Shape / columns |
+|---|---|
+| `unit_data` | `NG × 7`: `a`, `b`, `c`, `Pmin`, `Pmax`, `RampUp`, `RampDown` |
+| `load_demand` | `NT × 1` demand vector in MW; main benchmark `24 × 1` |
+| `commitMask` | logical `NG × NT` availability matrix; omitted means all committed |
+| Full-110 case | exactly `110 × 7`, `Pd = 15000`, ramps disabled (`RampUp = RampDown = Pmax`) |
+
+Validation expects finite numeric values, `Pmin ≥ 0`, `Pmax ≥ Pmin`, non-negative ramps, a common currency convention, and `c > 0` for the convex QP reference. Common options: `genBlockMW_default`, `genBlockMW_fine`, `demandBlockMW`, `modiTol`, `maxModiIter`, `EPS_BFS`, `stallLimit`, `objRelTol`, `initialP0`.
+
+Solver entry points and result fields:
 
 ```matlab
 R = ed_method_vam_modi(unit_data, load_demand, opts, commitMask);
 R = ed_method_nwc_modi(unit_data, load_demand, opts, commitMask);
 ```
 
-`unit_data` has one row per generator and seven columns:
-
-| Col. | Symbol | Meaning |
-|---:|---|---|
-| 1 | `a` | Fixed/no-load cost coefficient |
-| 2 | `b` | Linear cost coefficient |
-| 3 | `c` | Quadratic cost coefficient |
-| 4 | `Pmin` | Minimum output (MW) |
-| 5 | `Pmax` | Maximum output (MW) |
-| 6 | `RampUp` | Per-period ramp-up limit (MW) |
-| 7 | `RampDown` | Per-period ramp-down limit (MW) |
-
-`load_demand` is an `NT × 1` demand vector. Optional `commitMask` is logical `NG × NT`; omitted means every unit is committed in every period. Uncommitted units remain at zero and incur no fixed cost. Common options include `genBlockMW_default`, `genBlockMW_fine`, `demandBlockMW`, `modiTol`, `maxModiIter`, `EPS_BFS`, `stallLimit`, `objRelTol`, and `initialP0`.
-
-Main result fields:
-
 | Field | Meaning |
 |---|---|
 | `P_result` | `NG × NT` dispatch |
-| `CostByUnit` | Unit/period quadratic costs |
-| `Cost_total` | Total cost per period |
-| `lambda_arr` | Estimated marginal cost per period |
-| `status_text` | Normal or ramp-relaxed status |
-| `hour1_history` | First-period convergence trace |
+| `CostByUnit` | unit/period quadratic costs |
+| `Cost_total` | total cost per period |
+| `lambda_arr` | estimated marginal cost per period |
+| `status_text` | normal or ramp-relaxed status |
+| `hour1_history` | first-period convergence trace |
 | `total_func_evals` | MODI pivot count for transportation methods |
-| `runtime_sec` | Solver runtime |
+| `runtime_sec` | solver runtime |
 
-## Formulation
+## Results
 
-For generator `i` and period `t`, quadratic cost is
+### 42-unit JAMALI, 30 paired runs
 
-```text
-F_i(P_i) = a_i + b_i P_i + c_i P_i².
+Daily cost in IDR and runtime per 24-hour day:
+
+| Quantity | VAM-MODI | NWC-MODI |
+|---|---:|---:|
+| Mean cost (IDR/day) | 38,100,019,683,662.7 | 38,100,016,759,039.1 |
+| Runtime (s/day) | 14.7949 ± 1.6143 | 68.3054 ± 24.3319 |
+| Mean MODI pivots | 0.0 | 51,897.5 |
+
+VAM minus NWC cost difference was `2,924,623.6 IDR/day`, 95% CI `[1,634,176.5, 4,215,070.7]`, paired t-test `p = 6.98e-5`, Wilcoxon `p = 1.72e-6`, relative difference about `0.00000768%`; TOST declares equivalence at the 0.001% margin. Runtime difference was `−53.5105 s`, 95% CI `[−62.8759, −44.1452]`, `p = 1.72e-12`.
+
+Friedman over seven methods: `χ²(6) = 171.87`, `p < 0.001`, Kendall's `W = 0.955`. Independent-groups ANOVA is reported as a contrast only, `F(6, 203) = 141.91`, `p < 0.001`.
+
+| Rank | Method | Mean rank |
+|---:|---|---:|
+| 1 | NWC-MODI | 1.40 |
+| 2 | VAM-MODI | 1.60 |
+| 3 | ACO | 3.00 |
+| 4 | ABC | 4.20 |
+| 5 | PSO | 4.80 |
+| 6 | BA | 6.37 |
+| 7 | GWO | 6.63 |
+
+Transportation solvers sit about `0.0005%` above the sequential QP; metaheuristic gaps span `0.44%–2.80%`.
+
+### Block-width convergence
+
+Gap of the transportation solution against the continuous QP:
+
+| Fine block target (MW) | Gap vs QP (%) |
+|---:|---:|
+| 20 | 0.0054 |
+| 10 | 0.0017 |
+| 7.5 | 0.0010 |
+| 5 | 0.00056 |
+| 3.75 | 0.00027 |
+| 2.5 | 0.00014 |
+| 1.25 | 0.000031 |
+| 0.5 | 0.0000048 |
+
+Approximation error is reported separately as the largest individual chord error (`10,369,756 IDR`), the aggregate surrogate-minus-true cost at the transportation dispatch (`54,501,362 IDR/day`, `0.000143083%`), and the actual gap to the QP optimum (`211,090,304 IDR/day`, `0.000554179%`).
+
+### 109-active-unit fixed schedule
+
+Unit 51 is coded off throughout as a study assumption, not a source-established status; ramps are disabled because the source reports none.
+
+| Quantity | VAM-MODI | NWC-MODI |
+|---|---:|---:|
+| Mean cost (USD/day) | 3,806,747.1656 | 3,806,747.0272 |
+| Runtime (s/day) | 1.5330 | 2.5110 |
+| Mean MODI pivots | 0.0 | 5,593.2 |
+
+Cost difference `USD 0.1384/day`, 95% CI `[−0.0477, 0.3246]`, paired t-test `p = 0.139`, TOST equivalent at 0.001%. Both solvers are `0.0031%` above the QP reference. Friedman `χ²(6) = 176.22`, `p < 0.001`, `W = 0.979`.
+
+### All-available 110 units, 15,000 MW
+
+Single period; QP reference `USD 198,076.226385/h`.
+
+| Method | Cost (USD/h) | Gap vs QP (%) |
+|---|---:|---:|
+| VAM-MODI | 198,086.806071 | 0.00534122 |
+| NWC-MODI | 198,087.581177 | 0.00573254 |
+| ABC | 200,536.3401 | 1.24 |
+| ACO | 200,974.6062 | 1.46 |
+| PSO | 203,055.1801 | 2.51 |
+| GWO | 203,001.9780 | 2.49 |
+| BA | 204,527.4368 | 3.26 |
+
+### Statistical tests
+
+Primary procedure is the Friedman repeated-measures test with Kendall's `W`, matched to the paired design. Supporting procedures: Nemenyi post-hoc, independent-groups ANOVA with `η²` and `ω²` (contrast only), Tukey HSD, paired `t` and Wilcoxon tests, Cohen's `d_z`, paired 95% confidence intervals, Holm and Benjamini–Hochberg corrections, TOST equivalence at predeclared margins of 0.5%, 0.1%, 0.05%, 0.01% and 0.001%, Shapiro–Wilk diagnostics, and lag-1 autocorrelation for the supplementary per-hour design. Primary experimental unit is one 24-hour trial (`n = 30`); the per-hour design (`n = 24`) is descriptive because hours are serially dependent.
+
+### Result workbooks
+
+Analysis writes `<tag>_descriptive.csv`, `_shapiro_wilk.csv`, `_anova_omnibus.csv`, `_anova_group_means.csv`, `_tukey_hsd.csv`, `_friedman_summary.csv`, `_friedman_mean_ranks.csv`, `_nemenyi.csv`, `_pairwise_detail.csv`, `_summary_metric_table.csv`, and `<tag>_full_report.xlsx`, where `<tag>` is `A_PerHour` or `B_MultiRun`. Workbook sheets: `Descriptive`, `ShapiroWilk`, `ANOVA_Omnibus`, `ANOVA_GroupMeans`, `TukeyHSD`, `Friedman_Summary`, `Friedman_MeanRanks`, `Nemenyi`, `Pairwise_Detail`, `Summary_Metric`.
+
+Trial CSV columns are `method,trial,cost,runtime_sec,pivots`; full-110 raw columns are `method,run,seed,cost_usd_h,gap_usd_h_vs_qp,gap_pct_vs_qp,runtime_s`. These files are generated locally and are not versioned.
+
+## Requirements
+
+MATLAB R2026b (verified) or GNU Octave with no additional toolboxes. No Python or third-party package is needed.
+
+```matlab
+cd matlab
+self_check                  % asserts power balance, bounds, VAM/NWC agreement
+results = run_synthetic_example();
+results.VAM_MODI.P_result
 ```
 
-Hourly economic dispatch minimizes
+## Citation
 
-```text
-Σ_i F_i(P_i(t))
+```bibtex
+@article{Raharjo_MODI_IJOCTA,
+  title   = {A Discretized Transportation-Based Methods Reformulation for Solving Quadratic Economic Dispatch Using Incremental Block Decomposition and MODI Optimization},
+  author  = {Raharjo, Jangkung and Ikhsan, Rifki Rahman Nur and Ramadhan, Ardiansyah},
+  journal = {An International Journal of Optimization and Control: Theories \& Applications (IJOCTA)},
+  year    = {2026},
+  note    = {Accepted; volume, issue, pages, and DOI not yet assigned}
+}
 ```
 
-subject to
+## License
 
-```text
-Σ_i P_i(t) = P_d(t)
-Pmin_i,eff(t) ≤ P_i(t) ≤ Pmax_i,eff(t)
-```
+[![CC BY 4.0](https://img.shields.io/badge/License-CC%20BY%204.0-lightgrey.svg)](LICENSE)
 
-with sequential ramp bounds
+Licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). **Attribution is required**: any use of this code, results, or figures, including in publications, must cite:
 
-```text
-Pmin_i,eff(t) = max(Pmin_i, P_i(t−1) − RD_i)
-Pmax_i,eff(t) = min(Pmax_i, P_i(t−1) + RU_i).
-```
-
-If ramp-limited bounds cannot cover demand, shared driver relaxes that period to nameplate bounds and records `Ramp relaxed`.
-
-Each feasible incremental range is split into blocks `k` of width `w_i,k`. Block secant slope is
-
-```text
-s_i,k = [F_i(P_i,k,end) − F_i(P_i,k,start)] / w_i,k.
-```
-
-Transportation LP allocates block flow `x_i,k,j` to demand blocks `j`, minimizes `Σ_i,k,j s_i,k x_i,k,j`, fills each real demand block, and sends unused supply to dummy demand. Dispatch recovers as effective minimum plus real-column allocations.
-
-### Tie handling and merit-order limitation
-
-- No demand-column perturbation is applied.
-- Additive per-column perturbation cannot change optimizer or resolve ties because each demand-column total is fixed; its objective contribution is constant over feasible set.
-- Tied entering and leaving cells use deterministic row-major lexicographic order: smallest row index, then smallest column index.
-- Code explicitly sorts tied `(row,column)` candidates because MATLAB linear indexing is column-major.
-- NWC and VAM differ only in initial BFS construction; both then use shared MODI optimizer.
-- Real demand-column cost is row-independent: `c_{r,j}=s_{i,k}`.
-- Therefore LP is row-separable. Same discretized optimum can be obtained directly by filling incremental supply blocks in nondecreasing `s_{i,k}` merit order, with at most one partially used marginal block.
-- Demand columns only partition scalar demand; they do not change dispatch.
-- MODI is retained to compare established VAM/NWC initialization routes, not because MODI is necessary for this convex separable case.
-- MODI certifies only discretized transportation LP. It does not certify continuous quadratic ED optimum.
-- Finite reduced-cost tolerance and near-degeneracy can produce tiny differences in recovered exact quadratic costs even when both routes target same discretized optimum.
-- Final computational rerun found practical cost equivalence, not exact numerical identity.
-
-See `matlab/ed_assemble_transport.m` and `matlab/ed_modi_optimize.m`. The accepted manuscript states the same equivalence.
-
-## Expected input columns
-
-Unit-data matrix: seven numeric columns, no header required:
-
-```text
-[a, b, c, Pmin, Pmax, RampUp, RampDown]
-```
-
-Meaning:
-
-1. `a` — fixed/no-load cost coefficient
-2. `b` — linear cost coefficient
-3. `c` — quadratic cost coefficient
-4. `Pmin` — minimum generation, MW
-5. `Pmax` — maximum generation, MW
-6. `RampUp` — per-period ramp-up limit (MW)
-7. `RampDown` — per-period ramp-down limit (MW)
-
-Cost convention:
-
-```text
-F(P) = a + b*P + c*P^2
-```
-
-Other inputs:
-
-- `load_demand`: hourly MW load vector; main benchmark uses `24x1`.
-- `commitMask`: logical units-by-hours availability matrix for fixed-schedule benchmark.
-- Full-110 CSV must be exactly `110x7`.
-- Full-110 single-period run uses all 110 units, `Pd = 15000`, no ramps; code sets columns 6 and 7 equal to `Pmax`.
-- Fixed-schedule source lacks ramp rates; implementation likewise sets `RampUp = RampDown = Pmax`, effectively disabling ramps.
-- Full-110 CSV contains raw numeric rows without header.
-
-Evidence:
-
-Dataset loaders and the 110-unit CSV are not distributed; supply your own matrices in the column order above.
-
-## Benchmark scenarios
-
-1. **JAMALI sequential**
-   - 42 units, 24 hours.
-   - Seven methods: VAM-MODI, NWC-MODI, PSO, ABC, GWO, ACO, BA.
-   - Hourly continuous QP reference.
-   - Unit limits and source ramp rates.
-   - All units available.
-   - Sequential hourly dispatch; previous dispatch sets next effective bounds.
-   - Thirty paired trials.
-   - Multiplicative Gaussian load perturbation: 1% standard deviation, clipped to ±3 standard deviations.
-
-2. **JAMALI joint QP**
-   - Same 42-unit, 24-hour problem.
-   - All hourly dispatch vectors optimized simultaneously.
-   - Includes all inter-hour ramp constraints.
-   - Comparator only; observed agreement with sequential QP is scenario-specific.
-
-3. **Orero–Irving fixed schedule**
-   - 110 source-unit dataset, Unit 51 explicitly off throughout.
-   - 109 active/dispatchable units.
-   - Published commitment schedule treated as fixed input, not optimized.
-   - 24 sequential hourly solves.
-   - No published ramp data; ramps disabled.
-   - Thirty paired trials.
-
-4. **Orero–Irving all available**
-   - All 110 source units active.
-   - Single period at 15,000 MW.
-   - Seven methods plus continuous QP.
-   - Thirty runs.
-
-5. **Published full-110 comparator**
-   - Context only.
-   - Non-identical external conventions and constraints.
-   - Not like-for-like evidence.
-
-6. **Sensitivity scenarios**
-   - Transportation block-size multiplier.
-   - Load level.
-   - Load-perturbation magnitude: 0.5%, 1%, 2%, 3%, 5%; pilot uses two trials per level.
-   - Population size: 20, 30, 40, 60, 80.
-   - Iteration budget: 50, 100, 150, 225, 300.
-   - Initial dispatch: midpoint, bounded 25% economic-order tilt, reverse tilt.
-
-## Experimental designs
-
-- **Design A — `A_PerHour`**
-  - `n=24` hourly observations.
-  - Supplementary/descriptive only.
-  - Hours are serially dependent through daily load profile and ramp limits; inferential `p`-values considered anti-conservative.
-
-- **Design B — `B_MultiRun`**
-  - Primary design.
-  - `n=30` independent runs per method.
-  - Each run contributes one total daily cost.
-  - Methods share identical perturbed load profile within run.
-  - Pairing by run index supports paired `t`, Wilcoxon, Friedman, and TOST.
-
-## Statistical tests
-
-Primary and supporting battery:
-
-- Shapiro–Wilk normality test on each method sample.
-- Friedman test: primary omnibus test for paired blocked design.
-- Kendall’s W: Friedman concordance effect size.
-- Nemenyi matched post-hoc test.
-- Independent-groups one-way ANOVA: contrast only, not primary.
-- ANOVA effect sizes: η², ω².
-- Tukey HSD: independent-groups contrast.
-- Paired t-tests for all pairwise contrasts.
-- Wilcoxon signed-rank tests for all pairwise contrasts.
-- Cohen’s dz: paired effect size.
-- 95% paired mean-difference CI.
-- Holm step-down and Benjamini–Hochberg FDR corrections.
-- TOST equivalence tests for selected contrasts.
-- Paired confidence intervals.
-- Significance level: α=0.05.
-- Headline VAM-MODI/NWC-MODI cost equivalence margin: 0.001%.
-- Cost-equivalence sensitivity margins: 0.5%, 0.1%, 0.05%, 0.01%, 0.001%.
-
-Evidence:
-
-- `matlab/ed_export_analysis.m`; margins match the accepted manuscript.
-
-## Analysis output table/file names
-
-Per `A_PerHour` or `B_MultiRun` tag:
-
-```text
-<tag>_descriptive.csv
-<tag>_shapiro_wilk.csv
-<tag>_anova_omnibus.csv
-<tag>_anova_group_means.csv
-<tag>_tukey_hsd.csv
-<tag>_friedman_summary.csv
-<tag>_friedman_mean_ranks.csv
-<tag>_nemenyi.csv
-<tag>_pairwise_detail.csv
-<tag>_summary_metric_table.csv
-<tag>_full_report.xlsx
-```
-
-Workbook sheet names:
-
-```text
-Descriptive
-ShapiroWilk
-ANOVA_Omnibus
-ANOVA_GroupMeans
-TukeyHSD
-Friedman_Summary
-Friedman_MeanRanks
-Nemenyi
-Pairwise_Detail
-Summary_Metric
-```
-
-Original overall analysis outputs (generated locally, not distributed):
-
-```text
-round3_main42.mat
-main42_trials.csv
-main42_summary.csv
-round3_fixed110.mat
-fixed110_trials.csv
-fixed110_summary.csv
-round3_reference_validation.mat
-reference_summary.csv
-round3_statistical_summary.json
-Sensitivity_BlockSize.xlsx
-full110_table31_raw.csv
-full110_table31_dispatch.csv
-full110_table31_summary.csv
-full110_table31_results.mat
-```
-
-Trial CSV columns:
-
-```text
-method,trial,cost,runtime_sec,pivots
-```
-
-Full-110 raw columns:
-
-```text
-method,run,seed,cost_usd_h,gap_usd_h_vs_qp,gap_pct_vs_qp,runtime_s
-```
-
-Full-110 summary columns:
-
-```text
-method,best,worst,median,mean,sd,mean_gap_usd_h_vs_qp,mean_gap_pct_vs_qp
-```
-
-Sensitivity workbook sheets:
-
-```text
-BlockSize_Sensitivity
-LoadLevel_Sensitivity
-Perturbation_Sensitivity
-HyperparamBudget_Sensitivity
-```
-
-Evidence:
-
-- `matlab/ed_export_analysis.m` (table and file naming)
+> Jangkung Raharjo; Rifki Rahman Nur Ikhsan; Ardiansyah Ramadhan (2026). A Discretized Transportation-Based Methods Reformulation for Solving Quadratic Economic Dispatch Using Incremental Block Decomposition and MODI Optimization. *An International Journal of Optimization and Control: Theories & Applications (IJOCTA)*, accepted. DOI not yet assigned.
