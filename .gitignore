@@ -1,0 +1,9 @@
+# Octave / MATLAB artifacts
+*.mat
+*.csv
+*.xlsx
+*.pdf
+*.png
+*.jpg
+*.fig
+.m
