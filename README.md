@@ -285,7 +285,7 @@ Nemenyi critical distance is $1.6445$; 14 of 21 pairs are non-significant, inclu
 
 ### Cross-procedure agreement
 
-Four procedures (Tukey HSD, Nemenyi, Holm-corrected paired $t$, Holm-corrected Wilcoxon) agree on 21 of 23 calls, disagreeing only for VAM-MODI versus ACO and NWC-MODI versus ACO: Tukey and both paired tests reject there while Nemenyi does not. Representative Holm-corrected paired contrasts: VAM-MODI versus PSO $t=-44.38$, $d_z=-8.10$; versus ABC $t=-127.13$, $d_z=-23.21$; versus GWO $t=-160.14$, $d_z=-29.24$; versus ACO $t=-89.52$, $d_z=-16.34$; versus BA $t=-105.16$, $d_z=-19.20$, all Holm-adjusted $p\le3.83\times10^{-5}$. PSO versus GWO is $t=-35.39$, $d_z=-6.46$; GWO versus BA is not significant ($q=0.45$, $p=1.0000$).
+Across the 21 pairs, four procedures (Tukey HSD, Nemenyi, Holm-corrected paired $t$, Holm-corrected Wilcoxon) give identical verdicts for 19 pairs. They diverge only for VAM-MODI versus ACO and NWC-MODI versus ACO: Tukey and both paired tests reject while Nemenyi does not. Representative Holm-corrected paired contrasts: VAM-MODI versus PSO $t=-44.38$, $d_z=-8.10$; versus ABC $t=-127.13$, $d_z=-23.21$; versus GWO $t=-160.14$, $d_z=-29.24$; versus ACO $t=-89.52$, $d_z=-16.34$; versus BA $t=-105.16$, $d_z=-19.20$, all Holm-adjusted $p\le3.83\times10^{-5}$. PSO versus GWO is $t=-35.39$, $d_z=-6.46$; GWO versus BA is not significant ($q=0.45$, $p=1.0000$).
 
 ### Equivalence testing
 
@@ -296,7 +296,7 @@ Four procedures (Tukey HSD, Nemenyi, Holm-corrected paired $t$, Holm-corrected W
 | ABC vs ACO | IDR/day | $3.565\times10^{11}$ | $1.922\times10^{11}$ | 1.00 | no |
 | VAM vs NWC | runtime (s) | 1.3406 | 0.1388 | 1.00 | no |
 
-Cost-equivalence margins relative to the grand mean $38.586\times10^{12}$ IDR/day: VAM–NWC `0.0000052%` with 95% CI `[−0.0000019, 0.0000122]` remains equivalent down to 0.001%; VAM–ACO `−0.4385%` is equivalent only at 0.5%; ABC–PSO `−0.1812%` equivalent only at 0.5%; GWO–BA `0.0437%` equivalent at 0.5% and 0.1% but not below.
+Cost-equivalence margins as percentages of the grand mean $38.586\times10^{12}$ IDR/day, which is why they differ from the $0.00000768\%$ figure above that is taken relative to the VAM-MODI cost: VAM–NWC `0.0000052%` with 95% CI `[−0.0000019, 0.0000122]` remains equivalent down to 0.001%; VAM–ACO `−0.4385%` is equivalent only at 0.5%; ABC–PSO `−0.1812%` equivalent only at 0.5%; GWO–BA `0.0437%` equivalent at 0.5% and 0.1% but not below.
 
 ### Convergence checkpoints, hour 1
 
@@ -383,7 +383,7 @@ Trial CSV columns are `method,trial,cost,runtime_sec,pivots`; full-110 raw colum
 
 ## Requirements
 
-MATLAB R2026b (verified) or GNU Octave with no additional toolboxes. No Python or third-party package is needed for the solver and statistical battery.
+MATLAB R2026b, the version used for all reported runs, with no additional toolboxes: the statistical distributions and tests are implemented locally in `ed_dist_*` and `ed_stat_*`. No Python or third-party package is needed for the solver and statistical battery. The code avoids MATLAB-only syntax where practical, but GNU Octave execution has not been validated.
 
 ```matlab
 cd matlab
