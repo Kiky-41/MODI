@@ -262,7 +262,7 @@ QP numerical validation at tolerance $10^{-8}$: native primal residual $3.10\tim
 | 2.5 / 1.25 | 38.090633 | 11.7 | 0.000031 |
 | 1 / 0.5 | 38.090623 | 1.8 | 0.0000048 |
 
-QP reference is $38.090622\times10^{12}$ IDR/day; the joint 24-h QP differs by less than $2\times10^{4}$ IDR. At the finest configuration, the three error quantities are `10,369,756 IDR` (largest chord), `54,501,362 IDR/day` or `0.000143083%` (aggregate surrogate), and `211,090,304 IDR/day` or `0.000554179%` (true gap).
+This sweep runs on the single reference-load horizon, so its QP value ($38.090622\times10^{12}$ IDR/day) differs slightly from the Design-B mean above; the joint 24-h QP differs by less than $2\times10^{4}$ IDR. At the finest configuration, the three error quantities are `10,369,756 IDR` (largest chord), `54,501,362 IDR/day` or `0.000143083%` (aggregate surrogate), and `211,090,304 IDR/day` or `0.000554179%` (true gap).
 
 ### Omnibus tests and rankings
 
@@ -300,7 +300,7 @@ Cost-equivalence margins as percentages of the grand mean $38.586\times10^{12}$ 
 
 ### Convergence checkpoints, hour 1
 
-Dispatch cost in $10^9$ IDR at selected iteration or pivot counts, every point genuinely computed:
+Hour-1 dispatch cost in $10^9$ IDR at selected checkpoints of the manuscript's convergence table; every entry is computed, none frozen. The final column is each transportation solver at its own convergence pivot and the metaheuristics at generation 1220:
 
 | Iter./pivot | VAM-MODI | NWC-MODI | PSO | ABC | GWO | ACO | BA |
 |---:|---:|---:|---:|---:|---:|---:|---:|
