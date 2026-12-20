@@ -1,23 +1,28 @@
 cff-version: 1.2.0
-message: "If you use this software, please cite the associated accepted paper."
-title: "MODI-Economic-Dispatch"
+message: "If you use this code or results, you must cite paper below (CC BY 4.0 attribution requirement)."
+title: "A Discretized Transportation-Based Methods Reformulation for Solving Quadratic Economic Dispatch Using Incremental Block Decomposition and MODI Optimization"
 type: software
 license: CC-BY-4.0
+repository-code: "https://github.com/Kiky-41/MODI-Economic-Dispatch"
+version: "1.0.0"
+date-released: 2026-12-20
 authors:
-  - family-names: Raharjo
-    given-names: Jangkung
-  - family-names: Ikhsan
-    given-names: Rifki Rahman Nur
-  - family-names: Ramadhan
-    given-names: Ardiansyah
+  - family-names: "Raharjo"
+    given-names: "Jangkung"
+  - family-names: "Ikhsan"
+    given-names: "Rifki Rahman Nur"
+  - family-names: "Ramadhan"
+    given-names: "Ardiansyah"
 preferred-citation:
   type: article
   title: "A Discretized Transportation-Based Methods Reformulation for Solving Quadratic Economic Dispatch Using Incremental Block Decomposition and MODI Optimization"
   authors:
-    - family-names: Raharjo
-      given-names: Jangkung
-    - family-names: Ikhsan
-      given-names: Rifki Rahman Nur
-    - family-names: Ramadhan
-      given-names: Ardiansyah
+    - family-names: "Raharjo"
+      given-names: "Jangkung"
+    - family-names: "Ikhsan"
+      given-names: "Rifki Rahman Nur"
+    - family-names: "Ramadhan"
+      given-names: "Ardiansyah"
   journal: "An International Journal of Optimization and Control: Theories & Applications (IJOCTA)"
+  year: 2026
+  notes: "Accepted. Volume, issue, pages, and DOI not yet assigned."
